@@ -6,6 +6,21 @@ To run the main experiments, please follow these steps:
 1. Install the required dependencies in requirements.txt. Note that, depending on the versions of HuggingFace models you use, you may need to update the `transformers` library to a more recent version.
 1. Run experiments using the `python3 main.py <OPTIONS>` command. For the list of available options, please run `python3 main.py -h`
 
+## Newer models
+This branch runs the original ArgLLM pipeline with newer open models. It requires Transformers v5 and `mistral-common` (see `requirements.txt`; the versions used in the paper are listed under Reproducibility Information below). The models are loaded in BF16 on a single 80 GB GPU (e.g. an H100):
+
+| Model | Role | Command |
+| --- | --- | --- |
+| Ministral 3 14B Instruct | Family control (Mistral) | `python3 main.py --model-name mistralai/Ministral-3-14B-Instruct-2512 --quantization none` |
+| Qwen3.8-27B | Primary high-performance model | `python3 main.py --model-name Qwen/Qwen3.8-27B --quantization none` |
+| Gemma 4 31B | Third model family | `python3 main.py --model-name google/gemma-4-31B-it --quantization none` |
+
+Notes:
+- Reasoning ("thinking") modes are always disabled: `enable_thinking=False` is passed to every chat template, so Qwen3.8 answers after an empty `<think></think>` block and Gemma 4 after an empty thought channel. Ministral 3 Instruct has no reasoning mode.
+- All three are vision-language checkpoints and are loaded with `AutoModelForImageTextToText`, but only text is used.
+- Ministral 3 is distributed in FP8 and is dequantised to BF16 on load (about 31.5 GB), so it must be run with `--quantization none`. Qwen3.8 and Gemma 4 can also be run with `--quantization 8bit`/`4bit` on smaller GPUs.
+- The CLI sampling settings (`--temperature`, `--top-p`) apply to every model, so the models are compared under the same settings rather than each model's recommended ones; each model's own `generation_config.json` still sets `top_k` (20 for Qwen3.8, 64 for Gemma 4).
+
 ## Reproducibility Information
 The experiments in our paper were run using the package versions in `requirements.txt` on a locally customized distribution of `Ubuntu 22.04.2`. The used machine was equipped with two RTX 4090 24GB GPUs and an Intel(R) Xeon(R) w5-2455X processor.
 

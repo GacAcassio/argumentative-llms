@@ -25,17 +25,18 @@ def extract_args(text):
 
 
 def construct_constraint_fun(
-    tokenizer, prompt, force_prefix=None, force_options=None, end_after_options=False
+    tokenizer, prompt_len, force_prefix=None, force_options=None, end_after_options=False
 ):
-    # Note that we disregard the BOS token when using input IDs
+    # Encode without special tokens: not every tokenizer adds a BOS token (e.g. Qwen, Gemma 4)
     if force_prefix is not None:
-        force_prefix = tokenizer(force_prefix).input_ids[1:]
+        force_prefix = tokenizer(force_prefix, add_special_tokens=False).input_ids
     if force_options is not None:
-        force_options = [tokenizer(op).input_ids[1:] for op in force_options]
+        force_options = [
+            tokenizer(op, add_special_tokens=False).input_ids for op in force_options
+        ]
     all_tokens = list(tokenizer.get_vocab().values())
 
     def constraint_fun(batch_id, input_ids):
-        prompt_len = len(tokenizer(prompt).input_ids)
         generated_tokens = input_ids[prompt_len:].tolist()
         num_generated = len(generated_tokens)
         prefix_len = 0 if force_prefix is None else len(force_prefix)
